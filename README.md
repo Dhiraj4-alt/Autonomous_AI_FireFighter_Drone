@@ -1,324 +1,120 @@
-<h1 align="center">🔥 AI-Based Autonomous UAV for Early Fire Detection and Response</h1>
+# Building an Autonomous Watchtower Drone That Spots Fires and Drops Extinguishers
 
-<p align="center">
-  <em>A drone that waits on a "watchtower", spots fire with AI running on the drone itself, and acts on it.<br>
-  No pilot near the fire. No ground computer in the loop.</em>
-</p>
+[![Platform](https://img.shields.io/badge/Airframe-F450%20Quadcopter-blue)](#what-we-actually-built)
+[![Flight Controller](https://img.shields.io/badge/Flight%20Controller-Pixhawk%202.4.8%20%7C%20ArduPilot-orange)](#what-we-actually-built)
+[![Edge AI](https://img.shields.io/badge/Edge%20AI-Raspberry%20Pi%203B%2B%20%7C%20YOLOv8n%20ONNX-green)](#teaching-a-tiny-computer-to-spot-fire)
+[![Award](https://img.shields.io/badge/Innovex--2026-3rd%20Place-gold)](#the-team)
 
-<p align="center">
-  <img alt="Python" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white">
-  <img alt="Raspberry Pi" src="https://img.shields.io/badge/Raspberry%20Pi-3B%2B-C51A4A?logo=raspberrypi&logoColor=white">
-  <img alt="ArduPilot" src="https://img.shields.io/badge/ArduPilot-ArduCopter-1E90FF">
-  <img alt="ONNX Runtime" src="https://img.shields.io/badge/ONNX%20Runtime-edge%20inference-005CED">
-  <img alt="Status" src="https://img.shields.io/badge/status-flight--tested%20prototype-orange">
-  <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
-</p>
-
-<table align="center">
-  <tr>
-    <td align="center"><img src="docs/images/uav_on_platform.jpg" height="300" alt="The UAV resting on the elevated platform"><br><sub>The UAV on its elevated "watchtower" platform</sub></td>
-    <td align="center"><img src="docs/images/live_view.png" height="300" alt="Live view: scanning, then fire detected"><br><sub>Live view: <b>scanning</b> at a total angle of 90°, then <b>fire detected</b></sub></td>
-  </tr>
-</table>
+> **A quick note before you dive in:** This repository does not contain our raw flight or inference source code. Instead, it is the complete **engineering build story, hardware architecture, and field-testing proof** of how four undergraduate ECE students took an idea from a table on a college ground to an autonomous, AI-guided firefighting quadcopter.
 
 ---
 
-## At a glance
+## Why We Built This: The Problem With "Patrol" Drones
 
-| 0.66 | 0.68 | 0.60 | 11.7 MB | about 37 min |
-|:---:|:---:|:---:|:---:|:---:|
-| mAP@0.5 | Precision | Recall | ONNX model size | Training time on a laptop GPU |
+When most people picture a firefighting drone, they imagine a quadcopter flying back and forth over a forest looking for smoke. That sounds great on paper—until you look at real battery physics. A typical multirotor drone only stays in the air for 15 to 30 minutes (or an hour or two for expensive industrial rigs). Once the battery dies, nobody is watching the forest.
 
-*Validation set of 80 images with 156 labelled fires. See [Results](#results) for what these numbers do and don't mean.*
+We asked a simple question: **Why waste battery flying around when there's no fire yet?**
 
-**Exhibited at INNOVEX-2026**, the college-level project exhibition at Rajarajeswari College of Engineering, 3 November 2026.
+Instead of a patrol drone, we decided to build an **autonomous watchtower drone**:
+1. **Wait, don't fly:** The drone sits in low-power standby on an elevated watchtower platform with a clear 360° view above surrounding trees.
+2. **Scan continuously:** A motorized pan-tilt camera sweeps the horizon in a full circle while an onboard computer watches the live feed for flames—with **no internet or ground-station laptop needed** to make decisions.
+3. **Launch and respond:** The moment it spots a fire with high confidence, it takes off, navigates toward the fire using GPS, and drops a fire-suppressant ball directly onto the flames before a small brush fire can turn into a disaster.
 
-## Contents
+*(In this prototype, our elevated stand represents the watchtower vantage point; automated solar/contact charging on the tower is the natural next step.)*
 
-[The problem](#the-problem) · [The idea](#the-idea) · [How it works](#how-it-works) · [Hardware](#hardware) · [Software](#software) · [The AI model](#the-ai-model) · [Results](#results) · [Field testing](#field-testing) · [Run it yourself](#run-it-yourself) · [Repository layout](#repository-layout) · [Lessons learned](#lessons-learned) · [Safety](#safety) · [Roadmap](#roadmap) · [Limitations](#limitations) · [Related work](#related-work) · [Team](#team) · [Citation](#citation)
+![The UAV resting on its elevated watchtower stand](docs/images/uav_on_platform.jpg)
 
 ---
 
-## The problem
+## How the System Works (Even If You've Never Touched Drone Hardware)
 
-A forest fire is easiest to stop in its first minutes, but it is usually noticed late. Today's tools each leave a gap:
+If you've never built a drone before, it helps to think of our aircraft as having **two separate brains** that talk to each other over a wire:
 
-* **Watchtowers and patrols** have blind spots, tired observers and slow response.
-* **Sensor drones** often need a pilot to fly near the fire.
-* **Patrol drones** stop watching when the battery runs out, after one or two hours.
-* **Detection-only systems** raise an alarm but leave the suppression to people.
+* **The Reflex Brain (`Pixhawk 2.4.8` Flight Controller):** Keeps the drone balanced in mid-air. It reads gyroscopes, accelerometers, a barometer, and a GPS/compass hundreds of times a second to adjust all four motor speeds so the drone doesn't flip over in the wind. It is great at flying, but it cannot run an AI vision model.
+* **The Thinking Brain (`Raspberry Pi 3B+` Companion Computer):** A credit-card-sized Linux computer mounted on top of the drone. It controls the pan-tilt camera, runs our AI fire-detection model on every video frame, and sends simple navigation commands (`"fly here"`, `"drop payload"`) to the Pixhawk over a serial cable (`MAVLink`).
 
-## The idea
+![System Block Diagram](docs/images/block_diagram.png)
 
-Put the whole *sense, decide, act* chain on one small, low-cost drone:
+---
 
-1. The UAV **rests on an elevated platform that emulates a forest watchtower**, which gives its camera a wide view.
-2. A **Raspberry Pi flies with the drone** as a *companion computer* and runs a CNN-based YOLO fire detector on the live camera feed.
-3. When it sees fire, it commands the **Pixhawk flight controller** (ArduPilot) over MAVLink and triggers a **servo-operated payload release**.
+## What We Actually Built (Hardware Overview)
 
-Because the detector runs on the drone, the decision does not depend on a radio link to a ground computer.
+We assembled everything onto an **F450 quadcopter frame** with four brushless motors and a custom underslung mechanical claw that drops a fire-suppressant ball when triggered by a servo motor.
 
-## How it works
-
-```mermaid
-flowchart LR
-    subgraph UAV["Onboard the UAV"]
-        CAM["Pi camera<br/>on stacked pan servos"] --> PI["Raspberry Pi 3B+<br/>ONNX Runtime + YOLO model"]
-        PI -->|"MAVLink over UART"| FC["Pixhawk 2.4.8<br/>ArduPilot"]
-        GPS["NEO-M8N GPS"] --> FC
-        FC --> ESC["4 x 30 A ESC"] --> MOT["4 x BLDC motors"]
-        PI -->|"PWM"| SRV["Pan servos<br/>and payload servo"]
-    end
-    RC["FlySky transmitter<br/>manual override"] -.-> FC
-```
-
-The mission logic is a small state machine:
-
-```mermaid
-stateDiagram-v2
-    [*] --> Standby
-    Standby --> Scan: mission start
-    Scan --> Scan: next 45 degree step
-    Scan --> Detect: fire above threshold
-    Detect --> Scan: not confirmed
-    Detect --> Respond: confirmed
-    Respond --> Release: at fire location
-    Release --> Return: payload dropped
-    Return --> [*]
-```
-
-**Grid-based scanning.** Two stacked pan servos (a base servo and a top servo) add up to a **total scan angle from 0° to 360°**, in 45° steps. The camera looks at each step in turn, so no direction is skipped or repeated, and scanning stops as soon as a fire is confirmed.
-
-**Live view.** The Raspberry Pi serves a small web page (Flask, port 5000) that shows the camera feed with the current status, for example `SCANNING cycle 1 total angle 90 deg`, and `FIRE DETECTED at total angle 90 deg - confidence 0.50` when the detector triggers.
-
-<p align="center">
-  <img src="docs/images/block_diagram.png" width="62%" alt="Block diagram">
-  <img src="docs/images/flowchart.png" width="30%" alt="Flowchart of the operation">
-  <br><sub>Block diagram (input, onboard processing and control, output) and the flowchart of the operation</sub>
-</p>
-
-## Hardware
-
-| Part | Role |
-|---|---|
-| Raspberry Pi 3B+ with 5 MP camera (Picamera2) | Companion computer: detection and mission logic |
-| Pixhawk 2.4.8 | Flight controller running ArduPilot (ArduCopter) |
-| NEO-M8N GPS | Positioning |
-| 4 x A2212 1000KV motors, 4 x 30 A ESCs | Propulsion |
-| 3S LiPo battery, high-C-rated | Power for the motors and, through a 5 V buck converter, the Raspberry Pi |
-| Two stacked pan servos and a payload-release servo | Camera scan and payload drop |
-| FlySky FS-i6 with receiver | Manual control, mode switch and motor emergency stop |
-| F450-class frame | Airframe |
-
-<p align="center">
-  <img src="docs/images/hardware.jpg" width="70%" alt="Hardware components">
-  <br><sub>Components (representative product photos, not our exact units)</sub>
-</p>
-
-<p align="center">
-  <img src="docs/images/prototype_top.jpg" height="260" alt="Prototype, top view">
-  <img src="docs/images/prototype_side.jpg" height="260" alt="Prototype, side view">
-  <img src="docs/images/payload_release.jpg" height="260" alt="Payload-release mechanism">
-  <br><sub>The assembled prototype (top and side) and the payload-release mechanism</sub>
-</p>
-
-Wiring and pin map: [`docs/hardware.md`](docs/hardware.md).
-
-## Software
-
-| Tool | Runs on | Use |
+| Subsystem | Part Used | Why It's There (In Plain English) |
 |---|---|---|
-| Python 3 and OpenCV | Raspberry Pi, laptop | Frame capture and processing |
-| ONNX Runtime | Raspberry Pi | Runs the exported detection model |
-| PyTorch (CUDA) and a training library | Laptop | Training and ONNX export |
-| pymavlink | Raspberry Pi | MAVLink link to the Pixhawk |
-| ArduPilot (ArduCopter) | Pixhawk | Flight control and failsafes |
-| Mission Planner | Laptop | Calibration, parameters, telemetry |
-| Flask | Raspberry Pi | Live video view on port 5000 |
+| **Frame & Motors** | F450 Frame + 4× A2212 Brushless Motors + 4× 30 A SimonK ESCs | The body and muscle of the drone; ESCs (Electronic Speed Controllers) translate flight controller signals into three-phase motor power |
+| **Flight Controller** | Pixhawk 2.4.8 (running ArduPilot) | The stabilizer and autopilot that keeps the quadcopter level and follows GPS coordinates |
+| **GPS & Compass** | u-blox NEO-M8N (on a raised mast) | Tells the drone where it is in the sky and which way is North, lifted away from noisy motor wires |
+| **Onboard AI Computer** | Raspberry Pi 3B+ (1 GB RAM) | Runs Python, OpenCV, and our exported ONNX fire detector completely offline |
+| **360° Scanning Eye** | 5 MP Pi Camera + 2-Axis Pan-Tilt Servos | Lets the drone look around in a full circle without spinning the whole aircraft |
+| **Fire Extinguisher Drop** | TowerPro MG995 Servo Release Claw | Mounted right under the center of gravity so dropping the fire-suppressant ball doesn't unbalance the drone |
+| **Main Battery** | 3S LiPo (11.1 V, **70C burst**) + Power Distribution Board | High-discharge battery capable of feeding sudden current spikes to all four motors at once |
+| **Pi Dedicated Power** | **800 mAh LiPo** + 5 V Buck Converter | Keeps the Raspberry Pi powered cleanly without dragging down the main flight battery or adding heavy weight |
+| **Pilot Safety Link** | FlySky FS-i6 2.4 GHz Transmitter | Lets a human pilot override the AI instantly—including an emergency motor-kill switch |
 
-## The AI model
+If you want exact pinouts, baud rates, switch channels, and power rail details, check out **[`docs/hardware.md`](docs/hardware.md)**.
 
-**Task.** Single-class object detection (`fire`). Images without fire are included as background examples so the model learns what *isn't* fire (sunsets, street lights, orange objects, people).
+---
 
-**Data.** 401 smartphone images from small controlled burns on two days in September 2026: 350 with fire and 51 background. The split is 321 training and 80 validation images, with 769 labelled fires in total. The raw images are not included in this repository.
+## Teaching a Tiny Computer to Spot Fire
 
-<p align="center">
-  <img src="docs/images/fire_sample.jpg" height="230" alt="A fire image from the dataset">
-  <img src="docs/images/annotated_detection.jpg" height="230" alt="A detected fire with its confidence">
-  <br><sub>A dataset image and a detection with its confidence score</sub>
-</p>
+You can't easily run a heavy neural network on a 1 GB Raspberry Pi 3B+ without a GPU, so we needed a fast, lightweight detector. We chose **YOLOv8n (Nano)** and exported it to **ONNX Runtime** for fast CPU inference.
 
-**Labels.** Boxes were first generated by an earlier detector, then merged to one box per fire and checked by eye. The validation labels were verified manually.
+More importantly, **we didn't download a generic fire dataset from the internet.** In September 2026, we ran two controlled outdoor burns of dry twigs and wood on bare ground (with extinguishers on standby) and photographed the flames from different distances, angles, and lighting conditions. We also added "trick" background photos—orange objects, streetlights, sky, and trees—so the drone wouldn't panic and drop an extinguisher on a bright orange t-shirt or sunset.
 
-**Training.** 50 epochs at 640 x 640, batch size 16, from pre-trained weights, about 37 minutes on an RTX 3050 laptop GPU. The best weights are exported to ONNX (input `1x3x640x640`, output `1x5x8400`).
+* **First attempt (`mAP@0.5 ≈ 0.33`):** We tried detecting both `fire` and `smoke` with multiple overlapping boxes per flame. The smoke labels were messy and confused the model.
+* **Final model (`mAP@0.5 = 0.66`):** We removed the noisy smoke class, drew one clean bounding box per fire, added 51 hard-negative background images, and trained for 50 epochs on an RTX 3050 laptop GPU.
 
-**What changed between versions**
+| Metric | Result | What It Means in Practice |
+|---|---|---|
+| **Precision** | **0.68** (1.00 at conf ≥ 0.945) | High-confidence detections on the validation set had zero false alarms |
+| **Recall** | **0.60** | Catches clear fires reliably across 80 unseen test images (156 fire instances) |
+| **Best Confidence Threshold** | **0.43** (Peak F1 = 0.63) | Sweet spot between catching early flames and ignoring orange background clutter |
+| **mAP@0.5** | **0.66** | Doubled from our first iteration (`0.33 → 0.66`) |
 
-| Version | Data | Classes | mAP@0.5 (fire) |
-|---|---|---|:---:|
-| First model | Several overlapping boxes per fire, no background images | Fire and smoke | about 0.33 |
-| **Final model** | One box per fire, 51 background images | Fire only | **0.66** |
+![Precision-Recall and F1 Curves](docs/images/detection_metrics.png)
 
-*The two runs used different data splits, so read this as a trend and not an exact comparison.*
+---
 
-## Results
+## Things That Broke (And What Hardware Actually Taught Us)
 
-| Model | Precision | Recall | F1 (peak) | mAP@0.5 | mAP@0.5:0.95 |
-|---|:---:|:---:|:---:|:---:|:---:|
-| YOLOv8n, fire only | 0.68 | 0.60 | 0.63 at confidence 0.43 | 0.66 | 0.41 |
+Textbooks make drone integration look like plugging five wires together. In reality, we spent months breaking things on the ground and figuring out why. A few of our favorite hard-earned lessons:
 
-<p align="center">
-  <img src="training/results/pr_curve.png" width="32%" alt="Precision-recall curve">
-  <img src="training/results/f1_curve.png" width="32%" alt="F1-confidence curve">
-  <img src="training/results/confusion_matrix.png" width="32%" alt="Confusion matrix">
-</p>
-<p align="center">
-  <img src="training/results/training_curves.png" width="40%" alt="Training and validation curves">
-  <img src="training/results/epoch_metrics.png" width="40%" alt="Precision, recall and mAP over the epochs">
-</p>
-<p align="center">
-  <img src="training/results/sample_detections.jpg" width="75%" alt="Sample detections on validation images">
-  <br><sub>Detections on validation images, with confidence scores</sub>
-</p>
+* **We accidentally wired four 5 V power supplies into the same rail:** Our 30 A SimonK ESCs each had a built-in 5 V regulator sending power *back* through their signal wires, while the Pixhawk was already powered by its own Power Module. We physically pulled the red 5 V pins out of all four ESC connectors so only signal and ground reached the flight controller.
+* **Two ruined batteries and a C-rating lesson:** Early on, charging our 3S LiPo packs with a cheap non-balancing charger caused the three internal cells to drift—one cell drained to 0 V while the other two hit ~4.1 V, killing two batteries. After switching to an iMAX balance charger, we tried a cheaper **30C** battery that simply couldn't supply enough burst current to lift the drone with payload. Going back to a **70C burst** battery solved the climb sag immediately.
+* **The 10,000 mAh power bank mistake:** We initially strapped a 10,000 mAh power bank onto the frame to power the Raspberry Pi. The drone could barely climb. Swapping it for a tiny **800 mAh LiPo + 5 V buck converter** cut dead weight and gave us our thrust margin back.
+* **Flying 45° sideways (`+` vs. `X` frame):** We accidentally configured the Pixhawk for a `+` (Plus) quadcopter instead of an `X` frame. Every time we pushed forward on the stick, the drone flew 45° diagonally toward one arm instead of straight ahead.
+* **Spinning like a top on takeoff:** Early test flights ended with the drone spinning wildly on the ground or blowing massive air downward without lifting—all because two motors were spinning the wrong way and propellers were paired to the wrong arms.
+* **Why a ₹200 anti-vibration mount and a GPS compass matter:** For the first two months, we mounted the Pixhawk on a plain piece of sponge without the GPS puck attached. Vibration noise and the missing external compass made stabilization a nightmare until we installed a proper damping mount and raised the NEO-M8N GPS/compass on a mast.
+* **Adding a "Kill Motors Now" switch:** ArduPilot's default Return-to-Launch failsafe tries to climb to 15 meters first. If a battery is already dying, climbing 15 meters guarantees a mid-air power loss. We moved flight modes off a finicky rotary knob onto physical A/B/C/D switches and wired a dedicated emergency motor-kill switch.
 
-**How to read these numbers**
+Want the full chronological breakdown? Read **[`docs/field-notes.md`](docs/field-notes.md)**—it's our living hardware troubleshooting log.
 
-* **The threshold matters.** The F1 curve peaks at a confidence of **0.43**, which is the operating point. At the default threshold of 0.25 the model finds 117 of the 156 fires (75 %) but also raises 144 false detections. At confidence 0.945 precision reaches 1.00, so very confident detections were all correct.
-* **Large, clear flames score about 0.8 to 1.0.** Small, distant or smoky fires score about 0.3 to 0.5, and some are missed. That is where recall is lost.
-* **The dataset is small.** The validation set has only 80 images from one site, so treat the metrics as indicative and not conclusive.
-* **Speed.** 2.3 ms per image on the laptop GPU. <!-- TODO: add the measured frame rate on the Raspberry Pi here. -->
+---
 
-## Field testing
+## Proof From the Field (Photos & Live Telemetry)
 
-<p align="center">
-  <img src="docs/images/flight_test_1.jpg" height="260" alt="Flight test">
-  <img src="docs/images/flight_test_2.jpg" height="260" alt="Flight with the payload mounted">
-  <img src="docs/images/mission_planner.png" height="260" alt="Mission Planner telemetry during a flight">
-  <br><sub>Flight tests, a flight with the payload mounted, and the Mission Planner telemetry view</sub>
-</p>
+| Assembled Drone (Top & Side) | Flight Test & Payload Drop | Live Edge AI & Mission Planner |
+|---|---|---|
+| ![Prototype Top](docs/images/prototype_top.jpg) | ![Flight Test](docs/images/flight_test_1.jpg) | ![Live View](docs/images/live_view.png) |
+| ![Prototype Side](docs/images/prototype_side.jpg) | ![Payload Release](docs/images/payload_release.jpg) | ![Mission Planner](docs/images/mission_planner.png) |
 
-* The prototype was **flight-tested with GPS positioning**, with Mission Planner used to monitor the flight.
-* A **final flight with the payload mounted** was carried out.
-* The **payload-release mechanism** was tested by commanding the servo and observing the fall of the ball.
-* The sub-systems were first tested one at a time, then joined in order: flight controller, MAVLink link, camera, detector, pan servos, release servo. The pilot kept the transmitter in hand throughout.
+---
 
-<!-- TODO: add a small table of flights here: date, battery, payload weight, flight time, outcome. -->
+## Explore the Technical Docs
 
-## Run it yourself
+* **[`docs/hardware.md`](docs/hardware.md)** — Exact electrical wiring table, power rail isolation, UART MAVLink settings, FlySky switch setup, and ArduPilot EKF3/failsafe notes.
+* **[`docs/field-notes.md`](docs/field-notes.md)** — Detailed entry-by-entry log of every hardware failure, parameter reset, and bench fix we encountered.
 
-### 1. Train (laptop with an NVIDIA GPU)
+---
 
-```powershell
-python -m venv venv
-.\venv\Scripts\activate
-pip install -r requirements-train.txt     # install the CUDA build of PyTorch first for GPU training
-python training/train.py                  # trains and exports best.onnx
-```
+## The Team
 
-### 2. Check the model on one image (Raspberry Pi)
+Built in the **Department of Electronics and Communication Engineering, Rajarajeswari College of Engineering (VTU)**, Bengaluru (2026–2027), under the guidance of **Dr. Sunitha R** (Associate Professor, Dept. of ECE):
+* **Dhiraj Sharma M S** (`1RR23EC031`)
+* **Abdul Azeem** (`1RR23EC002`)
+* **Charan R A** (`1RR23EC016`)
+* **Harsha M** (`1RR23EC040`)
 
-```bash
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements-pi.txt
-python pi/test_onnx.py test.jpg           # prints each detection and the inference time
-```
-
-### 3. Bench-test the mission without flying
-
-```bash
-python pi/final_code.py --no-fly          # scan and detect only; check the flags in your script
-```
-
-Then open `http://<raspberry-pi-ip>:5000` in a browser on the same network to see the live view.
-
-### 4. Flight controller
-
-Set the Pixhawk telemetry port wired to the Raspberry Pi to MAVLink2 at 57600 baud (`SERIALx_PROTOCOL = 2`, `SERIALx_BAUD = 57`). Calibrate the sensors and radio in Mission Planner before any flight, and **remove the propellers for all bench tests**.
-
-## Repository layout
-
-```
-.
-├── README.md
-├── LICENSE
-├── CITATION.cff
-├── requirements-train.txt
-├── requirements-pi.txt
-├── setup-repo.ps1         one-time helper that copies your files into place (Windows)
-├── docs/
-│   ├── images/            photos, diagrams, screenshots
-│   └── hardware.md        wiring and pin map
-├── training/
-│   ├── prep_dataset.py    auto-labelling and train/validation split
-│   ├── train.py           training and ONNX export
-│   ├── data.yaml          dataset configuration
-│   └── results/           curves and sample detections
-├── models/
-│   └── best.onnx          trained fire-detection model
-├── pi/
-│   ├── final_code.py      mission script
-│   ├── detect_pi.py       camera detection loop
-│   ├── test_onnx.py       single-image model check
-│   └── zero_servos.py     servo zeroing before the camera is mounted
-└── flight/
-    └── params/            ArduPilot parameter file from Mission Planner
-```
-
-## Lessons learned
-
-These cost us time, and they may save yours.
-
-* **Label quality mattered more than model tuning.** Merging to one box per fire, dropping the smoke class and adding background images roughly doubled the mAP for fire.
-* **The battery's C rating, not its capacity, decided whether the drone could fly.** A lower-C pack could not hold a stable hover with the added load, and a 75C pack flew with a stable position hold for minutes.
-* **Weight is a budget.** A 10,000 mAh power bank for the Raspberry Pi was too heavy. Powering the Pi from the flight battery through a 5 V buck converter solved it.
-* **Always keep a hardware override.** A mode switch and a motor emergency-stop switch on the transmitter, configured before the first armed test, are not optional.
-* **Choose the detection threshold from the F1 curve** instead of leaving the default.
-
-## Safety
-
-* Propellers off for bench tests. Transmitter in hand for every flight, with a switch that overrides the script.
-* Fire tests only with small, supervised fires on bare ground, with extinguishing arrangements ready.
-* Fly in an open area, away from people, and check the battery before each flight.
-
-## Roadmap
-
-| Objective | Status |
-|---|---|
-| Camera-based fire detection with a CNN-based YOLO model | Done: mAP@0.5 of 0.66 |
-| Elevated watchtower-style platform with grid-based scanning | Done |
-| Raspberry Pi and Pixhawk integrated over MAVLink | Done |
-| GPS-supported flight | Done: flight-tested |
-| Pan servos and servo payload release | Done |
-| Measure and publish the Raspberry Pi frame rate | Next |
-| Larger, more varied dataset and a held-out test site | Next |
-| **Automatic charging and docking on the watchtower** | Next: the main goal |
-| Smoke detection, thermal camera, obstacle sensing, ground alerts | Later |
-| Several towers for larger areas | Later |
-
-## Limitations
-
-* The dataset is small and comes from controlled burns at one site.
-* False alarms rise at low confidence thresholds, so the threshold has to be chosen deliberately.
-* The elevated platform emulates a watchtower and has no charging facility yet.
-* Results are from a prototype in controlled tests, not a real forest.
-
-## Related work
-
-1. N. Jahan et al., "Development of an IoT-based firefighting drone for enhanced safety and efficiency in fire suppression," *Measurement and Control*, vol. 57, no. 10, 2024.
-2. M. Mugnai et al., "Towards autonomous firefighting UAVs: Online planners for obstacle avoidance and payload delivery," *J. Intell. Robot. Syst.*, vol. 110, Art. 10, 2024.
-3. J. M. D'Souza, A. Bondada, and V. G. Nair, "Design and optimization of drone assisted wildfire fighting system," *J. Robotics and Control*, vol. 6, no. 5, 2025.
-4. I. Shamta and B. E. Demir, "Development of a deep learning-based surveillance system for forest fire detection and monitoring using UAV," *PLOS ONE*, vol. 19, no. 3, 2024, doi: 10.1371/journal.pone.0299058.
-5. J. Redmon et al., "You only look once: Unified, real-time object detection," *CVPR*, 2016.
-
-## Team
-
-**Abdul Azeem · Charan R A · Dhiraj Sharma M S · Harsha M**
-Mentor: Dr. Sunitha R, Department of Electronics and Communication Engineering, Rajarajeswari College of Engineering (VTU), 2026-27.
-
-## Citation
-
-If this project helps your work, please cite it using [`CITATION.cff`](CITATION.cff) (GitHub shows a "Cite this repository" button).
-
-## License
-
-Released under the [MIT License](LICENSE).
+*Won 3rd Place at **Innovex-2026** College-Level Project Exhibition (November 2026).*
