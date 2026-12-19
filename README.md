@@ -5,7 +5,7 @@
 [![Edge AI](https://img.shields.io/badge/Edge%20AI-Raspberry%20Pi%203B%2B%20%7C%20YOLOv8n%20ONNX-green)](#teaching-a-tiny-computer-to-spot-fire)
 [![Award](https://img.shields.io/badge/Innovex--2026-3rd%20Place-gold)](#the-team)
 
-> **Note: This repository focuses on hardware architecture, integration, and field-testing documentation rather than raw flight or inference source code. It documents how we designed, debugged, and flight-tested an autonomous AI-guided firefighting quadcopter from scratch.
+> **Note: This repository focuses on hardware architecture, integration, and field-testing documentation rather than raw flight or inference source code. It documents how we designed, debugged, and flight-tested an autonomous AI-guided firefighting quadcopter from scratch.**
 
 ---
 
