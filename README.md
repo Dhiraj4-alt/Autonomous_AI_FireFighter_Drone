@@ -99,13 +99,10 @@ Want the full chronological breakdown? Read **[`docs/field-notes.md`](docs/field
 ---
 ## Proof Videos (External Links)
 
-| Bench / Terminal / Detection Proof | Field / Flight / Integration Proof |
-| :---: | :---: |
-| [![Bench / Terminal / Detection Proof](https://img.youtube.com/vi/XP8k_sLQmmc/hqdefault.jpg)](https://youtu.be/XP8k_sLQmmc) | [![Field / Flight / Integration Proof](https://img.youtube.com/vi/ukBRpGLWUnY/hqdefault.jpg)](https://youtu.be/ukBRpGLWUnY) |
+Click on below links to watch the recorded process of demonstration 
 
-- **Video 1 (Bench / Terminal / Detection Proof):** [YouTube (Unlisted)](https://youtu.be/XP8k_sLQmmc)
-- **Video 2 (Field / Flight / Integration Proof):** [YouTube (Unlisted)](https://youtu.be/ukBRpGLWUnY)
-
+- **Video 1 (Bench / Terminal / Detection Proof):** [Watch on YouTube](https://youtu.be/XP8k_sLQmmc)
+- **Video 2 (Field / Flight / Integration Proof):** [Watch on YouTube](https://youtu.be/ukBRpGLWUnY)
 ---
 
 ## Explore the Technical Docs
