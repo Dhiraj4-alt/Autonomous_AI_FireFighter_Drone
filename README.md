@@ -101,7 +101,7 @@ Want the full chronological breakdown? Read **[`docs/field-notes.md`](docs/field
 ---
 ## Proof Videos (External Links)
 
-Click on below links to watch the recorded process of demonstration 
+> **Status:** Completed and flight-tested prototype. In the field demo video below, the full mission loop—fire detection, autonomous takeoff, GPS navigation, and payload release—runs onboard without pilot stick input (the FlySky transmitter is strictly on standby as a safety override).
 
 - **Video 1 (Bench / Terminal / Detection Proof):** [Watch on YouTube](https://youtu.be/XP8k_sLQmmc)
 - **Video 2 (Field / Flight / Integration Proof):** [Watch on YouTube](https://youtu.be/ukBRpGLWUnY)
@@ -111,7 +111,7 @@ Click on below links to watch the recorded process of demonstration
 
 * **[`docs/hardware.md`](docs/hardware.md)** — Exact electrical wiring table, power rail isolation, UART MAVLink settings, FlySky switch setup, and ArduPilot EKF3/failsafe notes.
 * **[`docs/field-notes.md`](docs/field-notes.md)** — Detailed entry-by-entry log of every hardware failure, parameter reset, and bench fix we encountered.
-> **Status:** Completed and flight-tested prototype. In the field demo video below, the full mission loop—fire detection, autonomous takeoff, GPS navigation, and payload release—runs onboard without pilot stick input (the FlySky transmitter is strictly on standby as a safety override).
+
 ---
 
 ## The Team
