@@ -99,7 +99,7 @@ Want the full chronological breakdown? Read **[`docs/field-notes.md`](docs/field
 ---
 
 ## Proof Videos (External Links)
-* **Video 1 (Bench / Terminal / Detection Proof):** `[<paste Drive/YouTube/Release link>](https://youtu.be/XP8k_sLQmmc)`
+* **Video 1 : `(Bench / Terminal / Detection Proof)`(https://youtu.be/XP8k_sLQmmc)**
 * **Video 2 (Field / Flight / Integration Proof):** `<paste Drive/YouTube/Release link>`
 
 ---
