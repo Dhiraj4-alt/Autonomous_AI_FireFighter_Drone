@@ -22,7 +22,7 @@ Final hardware layout and companion-computer workflow for the F450 autonomous fi
 | FlySky Receiver | Pixhawk `RCIN` | 2.4 GHz RC link | Pilot takeover, discrete mode switches, and emergency motor stop |
 | Power Module | Pixhawk `POWER` | DF13 power connector | Flight controller feed and battery sensing |
 
-> **ArduPilot Reference:** See `docs/images/mission_planner.png`.
+> **ArduPilot Reference:** See [mission panner](docs/images/mission_planner.png).
 
 ## 3. Companion OS & Tooling Shift (1 GB RAM Constraints)
 
