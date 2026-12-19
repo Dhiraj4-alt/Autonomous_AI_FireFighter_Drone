@@ -80,7 +80,7 @@ More importantly, **we didn't download a generic fire dataset from the internet.
 
 | Precision-Recall & F1 Curves | 16-Image Fire Detection Batch | Controlled Burn Sample |
 | :---: | :---: | :---: |
-| ![Precision-Recall and F1 Curves](docs/images/detection_metrics.png) | ![16-Image Fire Detection Batch](docs/images/fire_batch_16.jpg) | ![Controlled Burn Sample](docs/images/controlled_burn.jpg) |
+| ![Precision-Recall and F1 Curves](docs/images/detection_metrics.png) | ![16-Image Fire Detection Batch](docs/images/fire_batch_16.jpeg) | ![Controlled Burn Sample](docs/images/controlled_burn.jpg) |
 
 ---
 
