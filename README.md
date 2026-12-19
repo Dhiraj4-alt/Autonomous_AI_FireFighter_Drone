@@ -78,7 +78,9 @@ More importantly, **we didn't download a generic fire dataset from the internet.
 | **Best Confidence Threshold** | **0.43** (Peak F1 = 0.63) | Sweet spot between catching early flames and ignoring orange background clutter |
 | **mAP@0.5** | **0.66** | Doubled from our first iteration (`0.33 → 0.66`) |
 
-![Precision-Recall and F1 Curves](docs/images/detection_metrics.png)
+| Precision-Recall & F1 Curves | 16-Image Fire Detection Batch | Controlled Burn Sample |
+| :---: | :---: | :---: |
+| ![Precision-Recall and F1 Curves](docs/images/detection_metrics.png) | ![16-Image Fire Detection Batch](docs/images/fire_batch_16.jpg) | ![Controlled Burn Sample](docs/images/controlled_burn.jpg) |
 
 ---
 
