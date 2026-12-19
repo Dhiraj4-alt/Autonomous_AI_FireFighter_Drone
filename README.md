@@ -97,10 +97,14 @@ Textbooks make drone integration look like plugging five wires together. In real
 Want the full chronological breakdown? Read **[`docs/field-notes.md`](docs/field-notes.md)**—it's our living hardware troubleshooting log.
 
 ---
-
 ## Proof Videos (External Links)
-* **Video 1 : `(Bench / Terminal / Detection Proof)`(https://youtu.be/XP8k_sLQmmc)**
-* **Video 2 (Field / Flight / Integration Proof):** `<paste Drive/YouTube/Release link>`
+
+| Bench / Terminal / Detection Proof | Field / Flight / Integration Proof |
+| :---: | :---: |
+| [![Bench / Terminal / Detection Proof](https://img.youtube.com/vi/XP8k_sLQmmc/hqdefault.jpg)](https://youtu.be/XP8k_sLQmmc) | [![Field / Flight / Integration Proof](https://img.youtube.com/vi/ukBRpGLWUnY/hqdefault.jpg)](https://youtu.be/ukBRpGLWUnY) |
+
+- **Video 1 (Bench / Terminal / Detection Proof):** [YouTube (Unlisted)](https://youtu.be/XP8k_sLQmmc)
+- **Video 2 (Field / Flight / Integration Proof):** [YouTube (Unlisted)](https://youtu.be/ukBRpGLWUnY)
 
 ---
 
