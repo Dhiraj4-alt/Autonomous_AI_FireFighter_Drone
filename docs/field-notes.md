@@ -41,7 +41,3 @@ Living record of hardware, OS, power, propulsion, and flight-controller lessons 
 ## Entry 10 — Transmitter Mode Switches, Emergency Kill & Log/Param Reset
 * **Issue:** Rotary mode switching was unreliable, default RTL climb risked low-battery brownouts, and tight pre-arm checks/full SD logs blocked testing.
 * **Fix:** Mapped modes to A/B/C/D switches, added a dedicated emergency motor kill switch, cleared SD logs, and reset/re-baselined parameters when needed.
-
-## Proof Videos (External Links)
-* **Video 1 (Bench / Terminal / Detection Proof):** `<paste Drive/YouTube/Release link>`
-* **Video 2 (Field / Flight / Integration Proof):** `<paste Drive/YouTube/Release link>`
