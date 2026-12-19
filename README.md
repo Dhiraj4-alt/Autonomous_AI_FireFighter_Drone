@@ -53,6 +53,11 @@ We assembled everything onto an **F450 quadcopter frame** with four brushless mo
 | **Pi Dedicated Power** | **800 mAh LiPo** + 5 V Buck Converter | Keeps the Raspberry Pi powered cleanly without dragging down the main flight battery or adding heavy weight |
 | **Pilot Safety Link** | FlySky FS-i6 2.4 GHz Transmitter | Lets a human pilot override the AI instantly—including an emergency motor-kill switch |
 
+| Assembled Drone (Top & Side) | Flight Test & Payload Drop | Live Edge AI & Mission Planner |
+|---|---|---|
+| ![Prototype Top](docs/images/prototype_top.jpg) | ![Flight Test](docs/images/flight_test_1.jpg) | ![Live View](docs/images/live_view.png) |
+| ![Prototype Side](docs/images/prototype_side.jpg) | ![Payload Release](docs/images/payload_release.jpg) | ![Mission Planner](docs/images/mission_planner.png) |
+
 If you want exact pinouts, baud rates, switch channels, and power rail details, check out **[`docs/hardware.md`](docs/hardware.md)**.
 
 ---
@@ -93,12 +98,9 @@ Want the full chronological breakdown? Read **[`docs/field-notes.md`](docs/field
 
 ---
 
-## Proof From the Field (Photos & Live Telemetry)
-
-| Assembled Drone (Top & Side) | Flight Test & Payload Drop | Live Edge AI & Mission Planner |
-|---|---|---|
-| ![Prototype Top](docs/images/prototype_top.jpg) | ![Flight Test](docs/images/flight_test_1.jpg) | ![Live View](docs/images/live_view.png) |
-| ![Prototype Side](docs/images/prototype_side.jpg) | ![Payload Release](docs/images/payload_release.jpg) | ![Mission Planner](docs/images/mission_planner.png) |
+## Proof Videos (External Links)
+* **Video 1 (Bench / Terminal / Detection Proof):** `<paste Drive/YouTube/Release link>`
+* **Video 2 (Field / Flight / Integration Proof):** `<paste Drive/YouTube/Release link>`
 
 ---
 
